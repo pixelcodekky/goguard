@@ -1,0 +1,36 @@
+package models
+
+type Config struct {
+	SavePath string
+	FailFast bool
+	Verbose  bool
+}
+
+type FindingsReport struct {
+	Timestamp       string    `json:"timestamp"`
+	TotalFindings   int       `json:"total_findings"`
+	Vulnerabilities []Finding `json:"vulnerabilities"`
+}
+
+type GovulnMessage struct {
+	Finding *Finding `json:"finding,omitempty"`
+}
+
+type Finding struct {
+	OSV          string  `jsong:"osv,omitempty"`
+	FixedVersion string  `json:"fixed_version,omitempty"`
+	Trace        []Frame `json:"trace,omitempty"`
+}
+
+type Frame struct {
+	Module   string    `jsong:"module"`
+	Package  string    `json:"package"`
+	Function string    `json:"function"`
+	Position *Position `json:"position,omitempty"`
+}
+
+type Position struct {
+	Filename string `json:"filename"`
+	Line     int    `json:"line"`
+	Column   int    `json:"column"`
+}
