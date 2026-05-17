@@ -11,18 +11,16 @@ import (
 	"time"
 )
 
-type VulnCheckService interface {
-	ProcessStream(r io.Reader) error
-	PrintFinding(f *models.Finding)
-}
-
 func ProcessStream(r io.Reader, verbose bool) models.FindingsReport {
 	scanner := bufio.NewScanner(r)
+	scanner.Buffer(make([]byte, 1024*1024), 1024*1024)
 
 	report := models.FindingsReport{
 		Timestamp:       time.Now().Format(time.RFC3339),
 		Vulnerabilities: []models.Finding{},
 	}
+
+	seen := map[string]bool{}
 
 	for scanner.Scan() {
 		var msg models.GovulnMessage
@@ -30,7 +28,8 @@ func ProcessStream(r io.Reader, verbose bool) models.FindingsReport {
 			continue
 		}
 
-		if msg.Finding != nil {
+		if msg.Finding != nil && !seen[msg.Finding.OSV] {
+			seen[msg.Finding.OSV] = true
 			report.Vulnerabilities = append(report.Vulnerabilities, *msg.Finding)
 			PrintFinding(*msg.Finding, verbose)
 		}
@@ -48,18 +47,25 @@ func ProcessStream(r io.Reader, verbose bool) models.FindingsReport {
 func PrintFinding(f models.Finding, verbose bool) {
 	fmt.Printf("\nVulnerability found: [ %s ]\n", f.OSV)
 
+	for _, m := range f.Modules {
+		if m.FoundVersion != "" {
+			fmt.Printf("  Module: %s (found: %s, fixed: %s)\n", m.Path, m.FoundVersion, m.FixedVersion)
+		}
+	}
+
 	if f.FixedVersion != "" {
 		fmt.Printf("Recommendation in version: %s\n", f.FixedVersion)
 	}
 
 	if verbose && len(f.Trace) > 0 {
-		entry := f.Trace[0]
+		// Use the last frame — it's your code's call site into the vulnerable function
+		entry := f.Trace[len(f.Trace)-1]
 		loc := "unknown location"
 		if entry.Position != nil {
 			loc = fmt.Sprintf("%s:%d", entry.Position.Filename, entry.Position.Line)
 		}
 
-		fmt.Printf("First reachable trace: %s.%s at %s\n", entry.Package, entry.Function, loc)
+		fmt.Printf("Call site: %s.%s at %s\n", entry.Package, entry.Function, loc)
 	}
 
 }

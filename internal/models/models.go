@@ -17,13 +17,20 @@ type GovulnMessage struct {
 }
 
 type Finding struct {
-	OSV          string  `jsong:"osv,omitempty"`
-	FixedVersion string  `json:"fixed_version,omitempty"`
-	Trace        []Frame `json:"trace,omitempty"`
+	OSV          string   `json:"osv,omitempty"`
+	FixedVersion string   `json:"fixed_version,omitempty"`
+	Trace        []Frame  `json:"trace,omitempty"`
+	Modules      []Module `json:"modules,omitempty"`
+}
+
+type Module struct {
+	Path         string `json:"path"`
+	FoundVersion string `json:"found_version,omitempty"`
+	FixedVersion string `json:"fixed_version,omitempty"`
 }
 
 type Frame struct {
-	Module   string    `jsong:"module"`
+	Module   string    `json:"module"`
 	Package  string    `json:"package"`
 	Function string    `json:"function"`
 	Position *Position `json:"position,omitempty"`
