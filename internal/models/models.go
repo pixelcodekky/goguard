@@ -4,6 +4,11 @@ type Config struct {
 	SavePath string
 	FailFast bool
 	Verbose  bool
+	// Mode controls how govulncheck analyzes the target.
+	// "source" requires the Go toolchain and gives the most accurate reachability results.
+	// "binary" works on a pre-compiled binary — useful when the Go toolchain is not installed
+	// on the scanning machine (e.g. a minimal CI runner or a deploy host).
+	Mode string
 }
 
 type FindingsReport struct {
