@@ -31,16 +31,9 @@ func main() {
 
 	ctx := context.Background()
 
-	// Build the govulncheck command based on the chosen scan mode.
-	// Both modes emit JSON via -json; we pipe stdout so ProcessStream can read it line by line.
 	var cmd *scan.Cmd
 	switch config.Mode {
 	case "binary":
-		// Binary mode: point at a compiled Go binary.
-		// The Go toolchain does NOT need to be installed — govulncheck inspects the binary's
-		// symbol table and DWARF debug info to infer which vulnerable symbols are reachable.
-		// Trade-off: slightly less precise than source mode because inlining and dead-code
-		// elimination at compile time can shift what symbols appear in the binary.
 		target := "./..."
 		if args := flag.Args(); len(args) > 0 {
 			// Allow the caller to specify an explicit binary path, e.g.:
@@ -51,9 +44,7 @@ func main() {
 		cmd = scan.Command(ctx, "-json", "-mode=binary", target)
 
 	default:
-		// Source mode (default): govulncheck builds the packages from source and performs a
-		// precise call-graph analysis to find only reachable vulnerabilities.
-		// Requires the Go toolchain to be installed on the scanning machine.
+
 		fmt.Println("Scan mode: source (./...)")
 		cmd = scan.Command(ctx, "-json", "./...")
 	}
@@ -82,9 +73,6 @@ func main() {
 
 	report := service.ProcessStream(pr, config.Verbose)
 
-	// Check the govulncheck exit status only after ProcessStream has finished reading.
-	// govulncheck exits with a non-zero code when vulnerabilities are found, which is
-	// expected — we only treat it as a fatal error when the process failed to start.
 	if err := <-errCh; err != nil {
 		log.Fatalf("govulncheck failed (ensure it is installed: go install golang.org/x/vuln/cmd/govulncheck@latest): %v", err)
 	}
